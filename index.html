@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leadership Continuum Simulator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FFE600',
+            'primary-light': '#FFF56D',
+            'primary-dark': '#FEEB00',
+            accent: {
+              blue: '#0094FF',
+              purple: '#7E2EEF',
+              pink: '#FF2D7A',
+              green: '#8DDE00'
+            }
+          },
+          fontFamily: {
+            poppins: ['Poppins', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { font-family: 'Poppins', sans-serif; }
+    
+    .slider-track {
+      background: linear-gradient(90deg, #000000 0%, #FFE600 100%);
+    }
+    
+    .slider-thumb {
+      transition: left 0.3s ease-out;
+    }
+    
+    .force-bar {
+      transition: width 0.5s ease-out;
+    }
+    
+    .card-shadow {
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+    
+    .highlight-block {
+      background: linear-gradient(135deg, #FFF56D 0%, #FEEB00 100%);
+    }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    .animate-slide-in {
+      animation: slideIn 0.5s ease-out forwards;
+    }
+    
+    .animate-pulse-slow {
+      animation: pulse 2s ease-in-out infinite;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-white overflow-auto">
+  <div id="app" class="min-h-full w-full"><!-- Start Screen -->
+   <div id="start-screen" class="min-h-full flex flex-col items-center justify-center p-6 bg-gradient-to-b from-white to-primary-light/20">
+    <div class="text-center max-w-2xl animate-slide-in">
+     <div class="w-20 h-20 mx-auto mb-6 bg-black rounded-2xl flex items-center justify-center"><i data-lucide="compass" class="w-10 h-10 text-primary"></i>
+     </div>
+     <h1 id="app-title" class="text-4xl md:text-5xl font-extrabold text-black mb-4">Leadership Continuum</h1>
+     <p id="app-subtitle" class="text-xl text-gray-600 mb-8">Master the Tannenbaum-Schmidt Model</p>
+     <div class="highlight-block rounded-2xl p-6 mb-8">
+      <p class="text-black font-medium">Navigate 3 business scenarios by choosing the right leadership style on the 8-point continuum. Your ability to "switch gears" will be tested!</p>
+     </div>
+     <div class="grid grid-cols-3 gap-4 mb-8">
+      <div class="bg-white rounded-xl p-4 card-shadow"><i data-lucide="target" class="w-8 h-8 text-accent-blue mx-auto mb-2"></i>
+       <p class="text-sm font-semibold">3 Scenarios</p>
+      </div>
+      <div class="bg-white rounded-xl p-4 card-shadow"><i data-lucide="sliders" class="w-8 h-8 text-accent-purple mx-auto mb-2"></i>
+       <p class="text-sm font-semibold">8 Styles</p>
+      </div>
+      <div class="bg-white rounded-xl p-4 card-shadow"><i data-lucide="award" class="w-8 h-8 text-accent-green mx-auto mb-2"></i>
+       <p class="text-sm font-semibold">1 Score</p>
+      </div>
+     </div><button onclick="startSimulation()" class="bg-black text-primary font-bold text-lg px-10 py-4 rounded-full hover:bg-gray-900 transition-all transform hover:scale-105"> Begin Simulation <i data-lucide="arrow-right" class="w-5 h-5 inline ml-2"></i> </button>
+    </div>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="hidden min-h-full flex flex-col p-4 md:p-6 bg-gray-50"><!-- Header -->
+    <div class="flex items-center justify-between mb-4">
+     <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-black rounded-xl flex items-center justify-center"><i data-lucide="compass" class="w-5 h-5 text-primary"></i>
+      </div>
+      <div>
+       <p class="text-xs text-gray-500 font-medium">SCENARIO</p>
+       <p id="scenario-counter" class="text-lg font-bold text-black">1 of 3</p>
+      </div>
+     </div>
+     <div class="flex items-center gap-2">
+      <div class="px-4 py-2 bg-white rounded-full card-shadow"><span class="text-sm font-semibold text-gray-600">Score: </span> <span id="current-score" class="text-lg font-bold text-black">0</span>
+      </div>
+     </div>
+    </div><!-- Scenario Card -->
+    <div id="scenario-card" class="bg-white rounded-3xl card-shadow p-6 mb-4">
+     <div class="flex items-start gap-4 mb-4">
+      <div id="scenario-icon" class="w-14 h-14 bg-primary/20 rounded-2xl flex items-center justify-center flex-shrink-0"><i data-lucide="briefcase" class="w-7 h-7 text-black"></i>
+      </div>
+      <div class="flex-1">
+       <h2 id="scenario-title" class="text-2xl font-bold text-black mb-2">The Casper Move</h2>
+       <p id="scenario-description" class="text-gray-600">Your company is planning a major relocation. How will you involve your team in this significant decision?</p>
+      </div>
+     </div>
+    </div><!-- Three Forces HUD -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+     <div class="bg-white rounded-2xl card-shadow p-4">
+      <div class="flex items-center gap-2 mb-3"><i data-lucide="user" class="w-5 h-5 text-accent-blue"></i> <span class="font-semibold text-sm">Manager Forces</span>
+      </div>
+      <div class="space-y-2">
+       <div class="flex items-center justify-between text-xs"><span class="text-gray-500">Trust in Team</span> <span id="manager-trust" class="font-bold">75%</span>
+       </div>
+       <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div id="manager-trust-bar" class="force-bar h-full bg-accent-blue rounded-full" style="width: 75%"></div>
+       </div>
+      </div>
+     </div>
+     <div class="bg-white rounded-2xl card-shadow p-4">
+      <div class="flex items-center gap-2 mb-3"><i data-lucide="users" class="w-5 h-5 text-accent-purple"></i> <span class="font-semibold text-sm">Subordinate Forces</span>
+      </div>
+      <div class="space-y-2">
+       <div class="flex items-center justify-between text-xs"><span class="text-gray-500">Experience Level</span> <span id="sub-experience" class="font-bold">60%</span>
+       </div>
+       <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div id="sub-experience-bar" class="force-bar h-full bg-accent-purple rounded-full" style="width: 60%"></div>
+       </div>
+       <div class="flex items-center justify-between text-xs"><span class="text-gray-500">Independence Need</span> <span id="sub-independence" class="font-bold">70%</span>
+       </div>
+       <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div id="sub-independence-bar" class="force-bar h-full bg-accent-purple rounded-full" style="width: 70%"></div>
+       </div>
+      </div>
+     </div>
+     <div class="bg-white rounded-2xl card-shadow p-4">
+      <div class="flex items-center gap-2 mb-3"><i data-lucide="clock" class="w-5 h-5 text-accent-pink"></i> <span class="font-semibold text-sm">Situation Forces</span>
+      </div>
+      <div class="space-y-2">
+       <div class="flex items-center justify-between text-xs"><span class="text-gray-500">Time Pressure</span> <span id="situation-time" class="font-bold">30%</span>
+       </div>
+       <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div id="situation-time-bar" class="force-bar h-full bg-accent-pink rounded-full" style="width: 30%"></div>
+       </div>
+       <div class="flex items-center justify-between text-xs"><span class="text-gray-500">Task Complexity</span> <span id="situation-complexity" class="font-bold">50%</span>
+       </div>
+       <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div id="situation-complexity-bar" class="force-bar h-full bg-accent-pink rounded-full" style="width: 50%"></div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Leadership Slider -->
+    <div class="bg-white rounded-3xl card-shadow p-6 mb-4 flex-1">
+     <div class="flex items-center justify-between mb-4"><span class="text-xs font-bold text-black bg-gray-100 px-3 py-1 rounded-full">BOSS-CENTERED</span> <span class="text-xs font-bold text-black bg-primary px-3 py-1 rounded-full">SUBORDINATE-CENTERED</span>
+     </div><!-- Slider Track -->
+     <div class="relative mb-6">
+      <div class="slider-track h-3 rounded-full"></div>
+      <div id="slider-thumb" class="slider-thumb absolute top-1/2 -translate-y-1/2 w-8 h-8 bg-white border-4 border-black rounded-full cursor-pointer shadow-lg" style="left: 0%"></div><!-- Tick Marks -->
+      <div class="absolute top-6 left-0 right-0 flex justify-between px-1"><button onclick="setSliderPosition(0)" class="w-6 h-6 flex items-center justify-center text-xs font-bold hover:bg-primary rounded-full transition-colors">1</button> <button onclick="setSliderPosition(1)" class="w-6 h-6 flex items-center justify-center text-xs font-bold hover:bg-primary rounded-full transition-colors">2</button> <button onclick="setSliderPosition(2)" class="w-6 h-6 flex items-center justify-center text-xs font-bold hover:bg-primary rounded-full transition-colors">3</button> <button onclick="setSliderPosition(3)" class="w-6 h-6 flex items-center justify-center text-xs font-bold hover:bg-primary rounded-full transition-colors">4</button> <button onclick="setSliderPosition(4)" class="w-6 h-6 flex items-center justify-center text-xs font-bold hover:bg-primary rounded-full transition-colors">5</button> <button onclick="setSliderPosition(5)" class="w-6 h-6 flex items-center justify-center text-xs font-bold hover:bg-primary rounded-full transition-colors">6</button> <button onclick="setSliderPosition(6)" class="w-6 h-6 flex items-center justify-center text-xs font-bold hover:bg-primary rounded-full transition-colors">7</button> <button onclick="setSliderPosition(7)" class="w-6 h-6 flex items-center justify-center text-xs font-bold hover:bg-primary rounded-full transition-colors">8</button>
+      </div>
+     </div><!-- Current Style Display -->
+     <div id="style-display" class="highlight-block rounded-2xl p-5 mt-8">
+      <div class="flex items-center gap-3 mb-2">
+       <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center"><span id="style-number" class="text-primary font-bold text-sm">1</span>
+       </div>
+       <h3 id="style-title" class="font-bold text-black text-lg">Manager Makes Decision</h3>
+      </div>
+      <p id="style-description" class="text-sm text-gray-700">The manager identifies the problem, considers alternatives, makes a decision, and announces it to subordinates.</p>
+     </div>
+    </div><!-- Submit Button --> <button id="submit-btn" onclick="submitChoice()" class="w-full bg-black text-primary font-bold text-lg py-4 rounded-2xl hover:bg-gray-900 transition-all"> Lock In Choice <i data-lucide="check-circle" class="w-5 h-5 inline ml-2"></i> </button>
+   </div><!-- Feedback Modal -->
+   <div id="feedback-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl p-6 max-w-md w-full animate-slide-in">
+     <div id="feedback-icon" class="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center"><i data-lucide="check" class="w-8 h-8"></i>
+     </div>
+     <h3 id="feedback-title" class="text-2xl font-bold text-center mb-2">Great Choice!</h3>
+     <p id="feedback-message" class="text-gray-600 text-center mb-4">Your leadership style matched the situation perfectly.</p>
+     <div id="feedback-quote" class="bg-gray-50 rounded-xl p-4 mb-6">
+      <p class="text-sm italic text-gray-700">"According to Tannenbaum-Schmidt, effective leaders adapt their style based on the forces at play."</p>
+     </div><button onclick="nextScenario()" class="w-full bg-black text-primary font-bold py-3 rounded-xl hover:bg-gray-900 transition-all"> Continue <i data-lucide="arrow-right" class="w-5 h-5 inline ml-2"></i> </button>
+    </div>
+   </div><!-- Results Screen -->
+   <div id="results-screen" class="hidden min-h-full flex flex-col items-center justify-center p-6 bg-gradient-to-b from-white to-primary-light/20">
+    <div class="text-center max-w-lg w-full animate-slide-in">
+     <div id="results-badge" class="w-24 h-24 mx-auto mb-6 bg-black rounded-full flex items-center justify-center animate-pulse-slow"><i data-lucide="trophy" class="w-12 h-12 text-primary"></i>
+     </div>
+     <h2 class="text-3xl font-extrabold text-black mb-2">Simulation Complete!</h2>
+     <p class="text-gray-600 mb-6">Your Gear-Switching Scorecard</p>
+     <div class="bg-white rounded-3xl card-shadow p-6 mb-6">
+      <div class="text-6xl font-extrabold text-black mb-2" id="final-score">
+       0
+      </div>
+      <p class="text-gray-500 font-medium">out of 300 points</p>
+      <div class="h-3 bg-gray-100 rounded-full overflow-hidden mt-4 mb-2">
+       <div id="score-bar" class="h-full bg-gradient-to-r from-accent-pink via-accent-purple to-accent-green rounded-full transition-all duration-1000" style="width: 0%"></div>
+      </div>
+      <p id="rating-text" class="text-lg font-bold text-black mt-4">Loading...</p>
+     </div>
+     <div class="space-y-3 mb-6">
+      <div id="scenario-result-1" class="bg-white rounded-xl card-shadow p-4 text-left">
+       <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center"><i data-lucide="building-2" class="w-5 h-5 text-gray-600"></i>
+        </div>
+        <div class="flex-1">
+         <p class="font-semibold text-sm">The Casper Move</p>
+         <p class="text-xs text-gray-500">Score: <span class="result-score font-bold">0</span>/100</p>
+        </div>
+        <div class="result-icon"></div>
+       </div>
+      </div>
+      <div id="scenario-result-2" class="bg-white rounded-xl card-shadow p-4 text-left">
+       <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center"><i data-lucide="alert-triangle" class="w-5 h-5 text-gray-600"></i>
+        </div>
+        <div class="flex-1">
+         <p class="font-semibold text-sm">The Crisis</p>
+         <p class="text-xs text-gray-500">Score: <span class="result-score font-bold">0</span>/100</p>
+        </div>
+        <div class="result-icon"></div>
+       </div>
+      </div>
+      <div id="scenario-result-3" class="bg-white rounded-xl card-shadow p-4 text-left">
+       <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center"><i data-lucide="users" class="w-5 h-5 text-gray-600"></i>
+        </div>
+        <div class="flex-1">
+         <p class="font-semibold text-sm">The Expert Team</p>
+         <p class="text-xs text-gray-500">Score: <span class="result-score font-bold">0</span>/100</p>
+        </div>
+        <div class="result-icon"></div>
+       </div>
+      </div>
+     </div>
+     <div id="final-insight" class="highlight-block rounded-2xl p-5 mb-6 text-left">
+      <h4 class="font-bold text-black mb-2 flex items-center gap-2"><i data-lucide="lightbulb" class="w-5 h-5"></i> Key Insight</h4>
+      <p class="text-sm text-gray-700">Tannenbaum-Schmidt emphasizes that there is no single "best" style. Effective leaders read the situation and adjust their approach accordingly.</p>
+     </div><button onclick="restartSimulation()" class="bg-black text-primary font-bold text-lg px-10 py-4 rounded-full hover:bg-gray-900 transition-all"> Try Again <i data-lucide="refresh-cw" class="w-5 h-5 inline ml-2"></i> </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Leadership Styles Data
+    const leadershipStyles = [
+      {
+        number: 1,
+        title: "Manager Makes Decision",
+        description: "The manager identifies the problem, considers alternatives, makes a decision, and announces it to subordinates.",
+        short: "Tells"
+      },
+      {
+        number: 2,
+        title: "Manager Sells Decision",
+        description: "The manager still makes the decision but attempts to persuade subordinates to accept it by explaining benefits.",
+        short: "Sells"
+      },
+      {
+        number: 3,
+        title: "Manager Presents Ideas & Invites Questions",
+        description: "The manager presents a tentative decision subject to change after hearing subordinates' questions and concerns.",
+        short: "Explains"
+      },
+      {
+        number: 4,
+        title: "Manager Presents Tentative Decision",
+        description: "The manager presents a problem and tentative solution, inviting input before finalizing the decision.",
+        short: "Consults"
+      },
+      {
+        number: 5,
+        title: "Manager Presents Problem & Gets Suggestions",
+        description: "The manager presents the problem and asks for suggestions before making the final decision.",
+        short: "Collaborates"
+      },
+      {
+        number: 6,
+        title: "Manager Defines Limits & Asks Group to Decide",
+        description: "The manager defines the boundaries and lets the group make the decision within those constraints.",
+        short: "Empowers"
+      },
+      {
+        number: 7,
+        title: "Manager Permits Group to Function Within Limits",
+        description: "The manager allows the group significant freedom to identify problems and make decisions within broad limits.",
+        short: "Delegates"
+      },
+      {
+        number: 8,
+        title: "Full Team Autonomy",
+        description: "The team operates with maximum autonomy, with the manager serving primarily as a resource and boundary-setter.",
+        short: "Releases"
+      }
+    ];
+
+    // Scenarios Data
+    const scenarios = [
+      {
+        id: 1,
+        title: "The Casper Move",
+        description: "Your company is planning a major relocation that will significantly impact all employees. The move is still 6 months away. How will you involve your team in this significant decision?",
+        icon: "building-2",
+        forces: {
+          managerTrust: 75,
+          subExperience: 60,
+          subIndependence: 70,
+          timePressure: 30,
+          taskComplexity: 50
+        },
+        optimalRange: [4, 7], // Styles 5-8 are good (involving team early)
+        feedback: {
+          success: {
+            title: "Excellent Approach!",
+            message: "By involving the team early in the relocation discussion, you avoided the 'Casper surprise' effect. Employees feel valued and have time to plan.",
+            quote: "Tannenbaum-Schmidt emphasizes that major decisions affecting employees' lives require participation. The Casper case showed that announcing decisions without input creates resentment and resistance."
+          },
+          partial: {
+            title: "Partial Success",
+            message: "You gave some input opportunity, but earlier involvement would build more buy-in and reduce anxiety about the change.",
+            quote: "The model suggests that when time permits and stakes are high for subordinates, moving toward the subordinate-centered end builds commitment."
+          },
+          fail: {
+            title: "Surprise Alert!",
+            message: "A top-down announcement of major life changes creates the 'Casper effect' - employees feel blindsided and undervalued.",
+            quote: "The Casper case demonstrated that when managers fail to involve employees in decisions that significantly impact their lives, trust erodes and turnover increases."
+          }
+        }
+      },
+      {
+        id: 2,
+        title: "The Crisis",
+        description: "A critical system failure has occurred and customer data is at risk. You have 2 hours to resolve the issue before it becomes a PR disaster. Your team is looking to you for direction.",
+        icon: "alert-triangle",
+        forces: {
+          managerTrust: 80,
+          subExperience: 70,
+          subIndependence: 50,
+          timePressure: 100,
+          taskComplexity: 85
+        },
+        optimalRange: [0, 2], // Styles 1-3 are good (decisive leadership)
+        feedback: {
+          success: {
+            title: "Crisis Managed!",
+            message: "Your decisive leadership provided clarity when the team needed direction most. In crises, speed trumps consensus.",
+            quote: "Tannenbaum-Schmidt identifies 'time pressure' as a key situational force. When deadlines are critical, effective managers shift toward boss-centered approaches."
+          },
+          partial: {
+            title: "Time Lost",
+            message: "While collaboration has merits, the crisis demanded faster decision-making. Some valuable time was lost seeking input.",
+            quote: "The model warns that in emergency situations, participative approaches can be costly. The situation force of time pressure should guide style selection."
+          },
+          fail: {
+            title: "Neglect Alert!",
+            message: "Delegating during a crisis left the team without needed direction. High time pressure situations require more authoritative approaches.",
+            quote: "According to Tannenbaum-Schmidt, ignoring situational forces like time pressure represents a failure to adapt. Crisis situations demand swift, centralized decision-making."
+          }
+        }
+      },
+      {
+        id: 3,
+        title: "The Expert Team",
+        description: "You're leading a team of senior data scientists with 15+ years of experience each. They're working on a complex AI model and have strong opinions about the technical approach.",
+        icon: "brain",
+        forces: {
+          managerTrust: 90,
+          subExperience: 95,
+          subIndependence: 90,
+          timePressure: 40,
+          taskComplexity: 95
+        },
+        optimalRange: [5, 7], // Styles 6-8 are good (high autonomy)
+        feedback: {
+          success: {
+            title: "Team Empowered!",
+            message: "You recognized the expertise in your team and gave them the autonomy they deserve. Expert teams thrive with freedom.",
+            quote: "Tannenbaum-Schmidt notes that subordinate forces like high experience and need for independence call for subordinate-centered leadership. Experts resent micromanagement."
+          },
+          partial: {
+            title: "Some Freedom Given",
+            message: "You showed some trust, but highly skilled professionals often need even more autonomy to do their best work.",
+            quote: "The model suggests that when subordinates have high competence and desire for responsibility, managers should move toward the right side of the continuum."
+          },
+          fail: {
+            title: "Mother Hen Alert!",
+            message: "Like the David case study shows, hovering over experts undermines their confidence and creativity. They feel mistrusted.",
+            quote: "The 'Mother Hen' syndrome, as illustrated in the David case, occurs when managers over-control capable subordinates. This stifles innovation and damages morale."
+          }
+        }
+      }
+    ];
+
+    // Game State
+    let currentScenario = 0;
+    let currentSliderPosition = 0;
+    let scores = [0, 0, 0];
+    let totalScore = 0;
+
+    // Default config
+    const defaultConfig = {
+      app_title: "Leadership Continuum",
+      subtitle: "Master the Tannenbaum-Schmidt Model",
+      primary_color: "#FFE600",
+      text_color: "#000000",
+      background_color: "#FFFFFF"
+    };
+
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const title = document.getElementById('app-title');
+          const subtitle = document.getElementById('app-subtitle');
+          
+          if (title) title.textContent = config.app_title || defaultConfig.app_title;
+          if (subtitle) subtitle.textContent = config.subtitle || defaultConfig.subtitle;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.primary_color || defaultConfig.primary_color,
+              set: (value) => {
+                config.primary_color = value;
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["app_title", config.app_title || defaultConfig.app_title],
+          ["subtitle", config.subtitle || defaultConfig.subtitle]
+        ])
+      });
+    }
+
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // Functions
+    function startSimulation() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      currentScenario = 0;
+      scores = [0, 0, 0];
+      totalScore = 0;
+      loadScenario(currentScenario);
+      lucide.createIcons();
+    }
+
+    function loadScenario(index) {
+      const scenario = scenarios[index];
+      
+      // Update counter
+      document.getElementById('scenario-counter').textContent = `${index + 1} of 3`;
+      document.getElementById('current-score').textContent = totalScore;
+      
+      // Update scenario card
+      document.getElementById('scenario-title').textContent = scenario.title;
+      document.getElementById('scenario-description').textContent = scenario.description;
+      document.getElementById('scenario-icon').innerHTML = `<i data-lucide="${scenario.icon}" class="w-7 h-7 text-black"></i>`;
+      
+      // Update forces HUD
+      document.getElementById('manager-trust').textContent = `${scenario.forces.managerTrust}%`;
+      document.getElementById('manager-trust-bar').style.width = `${scenario.forces.managerTrust}%`;
+      
+      document.getElementById('sub-experience').textContent = `${scenario.forces.subExperience}%`;
+      document.getElementById('sub-experience-bar').style.width = `${scenario.forces.subExperience}%`;
+      document.getElementById('sub-independence').textContent = `${scenario.forces.subIndependence}%`;
+      document.getElementById('sub-independence-bar').style.width = `${scenario.forces.subIndependence}%`;
+      
+      document.getElementById('situation-time').textContent = `${scenario.forces.timePressure}%`;
+      document.getElementById('situation-time-bar').style.width = `${scenario.forces.timePressure}%`;
+      document.getElementById('situation-complexity').textContent = `${scenario.forces.taskComplexity}%`;
+      document.getElementById('situation-complexity-bar').style.width = `${scenario.forces.taskComplexity}%`;
+      
+      // Reset slider
+      setSliderPosition(3);
+      
+      lucide.createIcons();
+    }
+
+    function setSliderPosition(position) {
+      currentSliderPosition = position;
+      const percentage = (position / 7) * 100;
+      const thumb = document.getElementById('slider-thumb');
+      thumb.style.left = `calc(${percentage}% - 16px)`;
+      
+      // Update style display
+      const style = leadershipStyles[position];
+      document.getElementById('style-number').textContent = style.number;
+      document.getElementById('style-title').textContent = style.title;
+      document.getElementById('style-description').textContent = style.description;
+    }
+
+    function submitChoice() {
+      const scenario = scenarios[currentScenario];
+      const [minOptimal, maxOptimal] = scenario.optimalRange;
+      
+      let score = 0;
+      let feedbackType = 'fail';
+      
+      // Calculate score based on distance from optimal range
+      if (currentSliderPosition >= minOptimal && currentSliderPosition <= maxOptimal) {
+        score = 100;
+        feedbackType = 'success';
+      } else {
+        const distanceToOptimal = Math.min(
+          Math.abs(currentSliderPosition - minOptimal),
+          Math.abs(currentSliderPosition - maxOptimal)
+        );
+        
+        if (distanceToOptimal === 1) {
+          score = 60;
+          feedbackType = 'partial';
+        } else if (distanceToOptimal === 2) {
+          score = 30;
+          feedbackType = 'partial';
+        } else {
+          score = 0;
+          feedbackType = 'fail';
+        }
+      }
+      
+      scores[currentScenario] = score;
+      totalScore = scores.reduce((a, b) => a + b, 0);
+      
+      // Show feedback modal
+      showFeedback(scenario.feedback[feedbackType], score);
+    }
+
+    function showFeedback(feedback, score) {
+      const modal = document.getElementById('feedback-modal');
+      const iconContainer = document.getElementById('feedback-icon');
+      const title = document.getElementById('feedback-title');
+      const message = document.getElementById('feedback-message');
+      const quote = document.getElementById('feedback-quote').querySelector('p');
+      
+      title.textContent = feedback.title;
+      message.textContent = feedback.message;
+      quote.textContent = `"${feedback.quote}"`;
+      
+      // Set icon and color based on score
+      if (score === 100) {
+        iconContainer.className = 'w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center bg-accent-green/20';
+        iconContainer.innerHTML = '<i data-lucide="check-circle" class="w-8 h-8 text-accent-green"></i>';
+      } else if (score >= 30) {
+        iconContainer.className = 'w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center bg-primary/30';
+        iconContainer.innerHTML = '<i data-lucide="alert-circle" class="w-8 h-8 text-black"></i>';
+      } else {
+        iconContainer.className = 'w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center bg-accent-pink/20';
+        iconContainer.innerHTML = '<i data-lucide="x-circle" class="w-8 h-8 text-accent-pink"></i>';
+      }
+      
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function nextScenario() {
+      document.getElementById('feedback-modal').classList.add('hidden');
+      
+      currentScenario++;
+      
+      if (currentScenario >= scenarios.length) {
+        showResults();
+      } else {
+        loadScenario(currentScenario);
+      }
+    }
+
+    function showResults() {
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.remove('hidden');
+      
+      // Animate score
+      const finalScoreEl = document.getElementById('final-score');
+      const scoreBar = document.getElementById('score-bar');
+      
+      setTimeout(() => {
+        finalScoreEl.textContent = totalScore;
+        scoreBar.style.width = `${(totalScore / 300) * 100}%`;
+      }, 300);
+      
+      // Set rating
+      const ratingText = document.getElementById('rating-text');
+      if (totalScore >= 250) {
+        ratingText.textContent = "🏆 Master Gear-Switcher!";
+        ratingText.className = "text-lg font-bold text-accent-green mt-4";
+      } else if (totalScore >= 180) {
+        ratingText.textContent = "⭐ Skilled Adapter";
+        ratingText.className = "text-lg font-bold text-accent-blue mt-4";
+      } else if (totalScore >= 100) {
+        ratingText.textContent = "📈 Developing Leader";
+        ratingText.className = "text-lg font-bold text-accent-purple mt-4";
+      } else {
+        ratingText.textContent = "🎯 Keep Practicing";
+        ratingText.className = "text-lg font-bold text-accent-pink mt-4";
+      }
+      
+      // Update individual scenario results
+      scores.forEach((score, i) => {
+        const resultEl = document.getElementById(`scenario-result-${i + 1}`);
+        const scoreSpan = resultEl.querySelector('.result-score');
+        const iconDiv = resultEl.querySelector('.result-icon');
+        
+        scoreSpan.textContent = score;
+        
+        if (score === 100) {
+          iconDiv.innerHTML = '<div class="w-8 h-8 bg-accent-green/20 rounded-full flex items-center justify-center"><i data-lucide="check" class="w-4 h-4 text-accent-green"></i></div>';
+        } else if (score >= 30) {
+          iconDiv.innerHTML = '<div class="w-8 h-8 bg-primary/30 rounded-full flex items-center justify-center"><i data-lucide="minus" class="w-4 h-4 text-black"></i></div>';
+        } else {
+          iconDiv.innerHTML = '<div class="w-8 h-8 bg-accent-pink/20 rounded-full flex items-center justify-center"><i data-lucide="x" class="w-4 h-4 text-accent-pink"></i></div>';
+        }
+      });
+      
+      // Update insight based on performance
+      const insightEl = document.getElementById('final-insight').querySelector('p');
+      if (totalScore >= 250) {
+        insightEl.textContent = "Exceptional! You demonstrated the core principle of Tannenbaum-Schmidt: no single leadership style works for all situations. Your ability to read situational forces and adapt accordingly is the hallmark of effective leadership.";
+      } else if (totalScore >= 180) {
+        insightEl.textContent = "Good adaptive instincts! Remember that the three forces (manager, subordinate, and situation) should always guide your style selection. Continue developing your sensitivity to these contextual factors.";
+      } else {
+        insightEl.textContent = "Leadership is a journey! The key insight from Tannenbaum-Schmidt is flexibility. Study how the three forces interact, and practice identifying when to shift between boss-centered and subordinate-centered approaches.";
+      }
+      
+      lucide.createIcons();
+    }
+
+    function restartSimulation() {
+      document.getElementById('results-screen').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      currentScenario = 0;
+      scores = [0, 0, 0];
+      totalScore = 0;
+      currentSliderPosition = 0;
+      lucide.createIcons();
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9db383aa0137bc52',t:'MTc3MzMyNjAxMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
